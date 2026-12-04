@@ -150,6 +150,10 @@ function routeAuf(karte, t, ebene) {
     display: flex; align-items: center; gap: 8px; border-bottom: 1px solid #eee;
   }
   #liste li:hover { background: #e8efe9; }
+  a.seelink { color: inherit; text-decoration: none; display: flex; align-items: center; gap: inherit; flex: 1; -webkit-tap-highlight-color: transparent; }
+  .leaflet-marker-icon a.seelink { display: block; }
+  #liste li:has(> a.seelink) { padding: 0; }
+  #liste li > a.seelink { padding: 7px 14px; gap: 8px; }
   #liste li small { color: #888; margin-left: auto; font-size: 12px; }
   .punkt { width: 10px; height: 10px; border-radius: 50%; flex: none; border: 1px solid rgba(0,0,0,.3); }
   #kartenbereich { flex: 1; position: relative; }
@@ -502,12 +506,17 @@ function routeAuf(karte, t, ebene) {
       draggable: true,
       icon: L.divIcon({
         className: '',
-        html: `<div class="punkt" style="width:14px;height:14px;background:${farben[o.art]};border:2px solid #fff;box-shadow:0 0 3px rgba(0,0,0,.5)"></div>`,
+        html: `<a class="seelink" href="${komootLink(o.id, o.name)}" target="_blank" rel="noopener"><div class="punkt" style="width:14px;height:14px;background:${farben[o.art]};border:2px solid #fff;box-shadow:0 0 3px rgba(0,0,0,.5)"></div></a>`,
         iconSize: [18, 18], iconAnchor: [9, 9]
       })
     }).addTo(orteEbene);
     marker.bindTooltip(o.name, { direction: 'top', offset: [0, -8] });
-    marker.on('click', () => window.open(komootLink(o.id, o.name), '_blank'));
+    let gezogen = false;
+    marker.on('dragstart', () => { gezogen = true; });
+    marker.on('add', () => {
+      const a = marker.getElement() && marker.getElement().querySelector('a');
+      if (a) a.addEventListener('click', e => { if (gezogen) { e.preventDefault(); gezogen = false; } });
+    });
     marker.on('dragend', () => {
       const p = marker.getLatLng();
       o.lat = +p.lat.toFixed(4); o.lng = +p.lng.toFixed(4);
@@ -516,18 +525,17 @@ function routeAuf(karte, t, ebene) {
 
     const hatTour = tourenBei(o).length > 0;
     const li = document.createElement('li');
-    li.innerHTML = `<span class="punkt" style="background:${farben[o.art]}"></span>${o.name}` +
+    li.innerHTML = `<a class="seelink" href="${komootLink(o.id, o.name)}" target="_blank" rel="noopener"><span class="punkt" style="background:${farben[o.art]}"></span>${o.name}` +
                    (hatTour ? ' <span title="Strecke vorhanden">🥾</span>' : '') +
-                   '';
-    li.onclick = () => window.open(komootLink(o.id, o.name), '_blank');
+                   '</a>';
     li.addEventListener('mouseenter', () => {
       const el = marker.getElement();
-      if (el) el.firstElementChild.classList.add('leuchten');
+      if (el) el.querySelector('.punkt').classList.add('leuchten');
       marker.setZIndexOffset(1000);
     });
     li.addEventListener('mouseleave', () => {
       const el = marker.getElement();
-      if (el) el.firstElementChild.classList.remove('leuchten');
+      if (el) el.querySelector('.punkt').classList.remove('leuchten');
       marker.setZIndexOffset(0);
     });
     o.li = li;
